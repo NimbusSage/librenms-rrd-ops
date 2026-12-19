@@ -26,4 +26,16 @@ final class AuditLogger implements AuditSink
             'created_at' => date('Y-m-d H:i:s'),
         ]);
     }
+
+    /**
+     * @return list<object>
+     */
+    public function recent(int $limit = 100): array
+    {
+        return DB::table('rrd_ops_audit')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->all();
+    }
 }

@@ -76,6 +76,11 @@ final readonly class SshStorageAdapter implements StorageAdapter
         return ['total' => $total, 'used' => $used, 'free' => $free];
     }
 
+    public function makeDirectory(string $path): void
+    {
+        $this->run('mkdir -p -- ' . escapeshellarg($this->remote($path)));
+    }
+
     public function move(string $from, string $to): void
     {
         $this->run('mv -- ' . escapeshellarg($this->remote($from)) . ' ' . escapeshellarg($this->remote($to)));

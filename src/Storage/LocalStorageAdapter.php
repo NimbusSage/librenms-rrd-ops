@@ -101,6 +101,22 @@ final class LocalStorageAdapter implements StorageAdapter
         return ['total' => (int) $total, 'used' => (int) ($total - $free), 'free' => (int) $free];
     }
 
+    public function makeDirectory(string $path): void
+    {
+        $path = SafePath::resolve($this->root, $path);
+        $existing = dirname($path);
+
+        while (! file_exists($existing) && $existing !== '/') {
+            $existing = dirname($existing);
+        }
+
+        $this->contained($existing);
+
+        if (! is_dir($path) && ! @mkdir($path, 0775, true) && ! is_dir($path)) {
+            throw new StorageException("Cannot create directory $path");
+        }
+    }
+
     public function move(string $from, string $to): void
     {
         $from = $this->existing($from);

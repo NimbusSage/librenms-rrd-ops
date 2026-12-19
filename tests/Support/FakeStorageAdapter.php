@@ -41,6 +41,10 @@ final class FakeStorageAdapter implements StorageAdapter
         return ['total' => 0, 'used' => 0, 'free' => 0];
     }
 
+    public function makeDirectory(string $path): void
+    {
+    }
+
     public function move(string $from, string $to): void
     {
     }

@@ -25,5 +25,6 @@ it('ignores non-device directories', function () {
     $resolver = new RrdPathResolver('/rrd');
 
     expect($resolver->hostnameFromDirectory('/rrd/lost+found'))->toBeNull()
-        ->and($resolver->hostnameFromDirectory('/rrd/.snapshot'))->toBeNull();
+        ->and($resolver->hostnameFromDirectory('/rrd/.snapshot'))->toBeNull()
+        ->and($resolver->hostnameFromDirectory('/rrd/quarantine'))->toBeNull();
 });

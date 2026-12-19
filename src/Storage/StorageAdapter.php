@@ -26,6 +26,8 @@ interface StorageAdapter
      */
     public function diskUsage(string $path): array;
 
+    public function makeDirectory(string $path): void;
+
     public function move(string $from, string $to): void;
 
     public function delete(string $path): void;

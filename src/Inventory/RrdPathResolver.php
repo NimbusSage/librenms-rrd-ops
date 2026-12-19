@@ -22,7 +22,7 @@ final readonly class RrdPathResolver
     {
         $name = basename(rtrim($directory, '/'));
 
-        if ($name === '' || $name === 'lost+found' || str_starts_with($name, '.')) {
+        if ($name === '' || in_array($name, ['lost+found', 'quarantine'], true) || str_starts_with($name, '.')) {
             return null;
         }
 
