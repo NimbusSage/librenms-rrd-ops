@@ -1,0 +1,39 @@
+<?php
+
+namespace NimbusSage\LibrenmsRrdOps\Inventory;
+
+final readonly class RrdPathResolver
+{
+    public function __construct(private string $rrdRoot)
+    {
+    }
+
+    public function root(): string
+    {
+        return rtrim($this->rrdRoot, '/');
+    }
+
+    public function pathFor(string $hostname): string
+    {
+        return $this->root() . '/' . self::safeName($hostname);
+    }
+
+    public function hostnameFromDirectory(string $directory): ?string
+    {
+        $name = basename(rtrim($directory, '/'));
+
+        if ($name === '' || $name === 'lost+found' || str_starts_with($name, '.')) {
+            return null;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Same rule as LibreNMS Rrd::safeName().
+     */
+    public static function safeName(string $name): string
+    {
+        return (string) preg_replace('/[^a-zA-Z0-9,._\-]/', '_', $name);
+    }
+}
