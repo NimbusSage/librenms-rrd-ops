@@ -1,0 +1,53 @@
+{
+    "name": "nimbussage/librenms-rrd-ops",
+    "description": "RRD storage operations console for distributed LibreNMS deployments",
+    "keywords": [
+        "librenms",
+        "plugin",
+        "rrd",
+        "rrdcached"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "librenms/plugin-interfaces": "^1.0"
+    },
+    "require-dev": {
+        "laravel/framework": "^11.0|^12.0",
+        "laravel/pint": "^1.18",
+        "pestphp/pest": "^3.7",
+        "phpstan/phpstan": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "NimbusSage\\LibrenmsRrdOps\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NimbusSage\\LibrenmsRrdOps\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "NimbusSage\\LibrenmsRrdOps\\RrdOpsServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": [
+            "@lint",
+            "@types",
+            "@unit"
+        ],
+        "lint": "pint --test",
+        "types": "phpstan analyse",
+        "unit": "pest"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}
