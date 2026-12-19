@@ -203,7 +203,13 @@ final class RrdcachedClient
     private function connect()
     {
         $target = $this->target();
-        $socket = @stream_socket_client($target, $errno, $errstr, $this->timeoutSeconds);
+        set_error_handler(fn (): bool => true);
+
+        try {
+            $socket = stream_socket_client($target, $errno, $errstr, $this->timeoutSeconds);
+        } finally {
+            restore_error_handler();
+        }
 
         if ($socket === false) {
             throw new RrdcachedException("Cannot connect to rrdcached at {$this->address}: $errstr");

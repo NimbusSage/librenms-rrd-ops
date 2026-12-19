@@ -12,13 +12,47 @@ final class EloquentDeviceRepository implements DeviceRepository
             ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled'])
             ->orderBy('hostname')
             ->get()
-            ->map(fn (object $device): DeviceRecord => new DeviceRecord(
-                (int) $device->device_id,
-                (string) $device->hostname,
-                $device->sysName !== null ? (string) $device->sysName : null,
-                (int) $device->status === 1 && (int) $device->disabled === 0,
-                (int) $device->ignored === 1,
-            ))
+            ->map(fn (object $device): DeviceRecord => $this->toRecord($device))
             ->all();
+    }
+
+    public function find(int $id): ?DeviceRecord
+    {
+        $device = DB::table('devices')
+            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled'])
+            ->where('device_id', $id)
+            ->first();
+
+        return $device === null ? null : $this->toRecord($device);
+    }
+
+    public function search(string $term, int $limit = 50): array
+    {
+        $like = '%' . $term . '%';
+
+        return DB::table('devices')
+            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled'])
+            ->where(fn ($query) => $query->where('hostname', 'like', $like)->orWhere('sysName', 'like', $like))
+            ->orderBy('hostname')
+            ->limit($limit)
+            ->get()
+            ->map(fn (object $device): DeviceRecord => $this->toRecord($device))
+            ->all();
+    }
+
+    public function updateHostname(int $id, string $hostname): void
+    {
+        DB::table('devices')->where('device_id', $id)->update(['hostname' => $hostname]);
+    }
+
+    private function toRecord(object $device): DeviceRecord
+    {
+        return new DeviceRecord(
+            (int) $device->device_id,
+            (string) $device->hostname,
+            $device->sysName !== null ? (string) $device->sysName : null,
+            (int) $device->status === 1 && (int) $device->disabled === 0,
+            (int) $device->ignored === 1,
+        );
     }
 }
