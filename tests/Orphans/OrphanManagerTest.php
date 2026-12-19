@@ -29,6 +29,11 @@ final class FailingMoveStorage implements StorageAdapter
     {
     }
 
+    public function root(): string
+    {
+        return $this->inner->root();
+    }
+
     public function exists(string $path): bool
     {
         return $this->inner->exists($path);
@@ -75,7 +80,6 @@ function orphanManager(array $devices, StorageAdapter $storage, string $root, Au
     return new OrphanManager(
         $storage,
         new DeviceRrdInventory(new FakeDeviceRepository($devices), $storage, new RrdPathResolver($root)),
-        new RrdPathResolver($root),
         $audit,
     );
 }

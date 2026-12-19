@@ -5,6 +5,7 @@ namespace NimbusSage\LibrenmsRrdOps\Http\Controllers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 use NimbusSage\LibrenmsRrdOps\Audit\AuditLogger;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRrdInventory;
@@ -27,8 +28,14 @@ final class MaintenanceController
 
         try {
             $preview = $this->orphanManager($settings)->preview($settings->staleAfterDays);
-        } catch (StorageException $exception) {
+        } catch (StorageException|\InvalidArgumentException $exception) {
             $storageError = $exception->getMessage();
+        }
+
+        try {
+            $audit = (new AuditLogger())->recent(100);
+        } catch (\Throwable) {
+            $audit = [];
         }
 
         return view('rrd-ops::maintenance', [
@@ -36,7 +43,7 @@ final class MaintenanceController
             'preview' => $preview,
             'storageError' => $storageError,
             'settings' => $settings,
-            'audit' => (new AuditLogger())->recent(100),
+            'audit' => $audit,
         ]);
     }
 
@@ -53,11 +60,19 @@ final class MaintenanceController
             return back()->with('error', 'Type PURGE to confirm.');
         }
 
+        $lock = Cache::lock('rrd-ops:destructive', 600);
+
+        if (! $lock->get()) {
+            return back()->with('error', 'Another destructive operation is already running.');
+        }
+
         try {
             $orphans = $this->orphanManager($settings);
             $result = $orphans->quarantine($orphans->preview($settings->staleAfterDays), (int) $request->user()?->getAuthIdentifier());
-        } catch (StorageException $exception) {
+        } catch (StorageException|\InvalidArgumentException $exception) {
             return back()->with('error', $exception->getMessage());
+        } finally {
+            $lock->release();
         }
 
         return back()
@@ -71,8 +86,7 @@ final class MaintenanceController
 
         return new OrphanManager(
             $storage,
-            new DeviceRrdInventory(new EloquentDeviceRepository(), $storage, new RrdPathResolver($settings->rrdDirectory)),
-            new RrdPathResolver($settings->rrdDirectory),
+            new DeviceRrdInventory(new EloquentDeviceRepository(), $storage, new RrdPathResolver($storage->root())),
             new AuditLogger(),
         );
     }

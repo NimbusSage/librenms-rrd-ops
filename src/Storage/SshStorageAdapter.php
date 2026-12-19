@@ -11,6 +11,11 @@ final readonly class SshStorageAdapter implements StorageAdapter
     ) {
     }
 
+    public function root(): string
+    {
+        return rtrim($this->root, '/');
+    }
+
     public function exists(string $path): bool
     {
         $result = $this->runner->run($this->argv('test -d -- ' . escapeshellarg($this->remote($path))));
@@ -83,7 +88,11 @@ final readonly class SshStorageAdapter implements StorageAdapter
 
     public function move(string $from, string $to): void
     {
-        $this->run('mv -- ' . escapeshellarg($this->remote($from)) . ' ' . escapeshellarg($this->remote($to)));
+        $from = $this->remote($from);
+        $to = $this->remote($to);
+
+        // -T refuses to move inside an existing directory; the test guards the race.
+        $this->run('test ! -e -- ' . escapeshellarg($to) . ' && mv -T -- ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
     }
 
     public function delete(string $path): void

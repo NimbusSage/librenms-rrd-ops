@@ -3,7 +3,6 @@
 use NimbusSage\LibrenmsRrdOps\Audit\AuditSink;
 use NimbusSage\LibrenmsRrdOps\Cache\CacheOperations;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRecord;
-use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedClient;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedException;
 use NimbusSage\LibrenmsRrdOps\Tests\Rrdcached\FakeRrdcachedServer;
@@ -24,23 +23,45 @@ function cacheDevice(): DeviceRecord
     return new DeviceRecord(1, '10.0.0.1', 'sw1', true, false);
 }
 
-it('flushes one device and audits it', function () {
-    $server = FakeRrdcachedServer::start(["0 Success\n"]);
+it('flushes every cached file of one device and audits it', function () {
+    $server = FakeRrdcachedServer::start([
+        "2 Listing follows\n10.0.0.1/ports/port-id1.rrd\n10.0.0.1/health.rrd\n",
+        "0 Success\n",
+        "0 Success\n",
+    ], connections: 3);
     $audit = new CacheFakeAudit();
-    $operations = new CacheOperations(new RrdcachedClient($server->address), $audit, new RrdPathResolver('/rrd'));
+    $operations = new CacheOperations(new RrdcachedClient($server->address), $audit);
 
     $operations->flushDevice(cacheDevice(), 99);
 
-    expect($server->received())->toBe(['FLUSH /rrd/10.0.0.1'])
+    expect($server->received())->toBe([
+        'LIST RECURSIVE /10.0.0.1',
+        'FLUSH 10.0.0.1/ports/port-id1.rrd',
+        'FLUSH 10.0.0.1/health.rrd',
+    ])
         ->and($audit->entries[0]['action'])->toBe('flush')
         ->and($audit->entries[0]['result'])->toBe('success')
         ->and($audit->entries[0]['deviceId'])->toBe(1);
 });
 
 it('audits a failed flush and rethrows', function () {
-    $server = FakeRrdcachedServer::start(["-1 No such file\n"]);
+    $server = FakeRrdcachedServer::start([
+        "1 Listing follows\n10.0.0.1/health.rrd\n",
+        "-1 No such file\n",
+    ], connections: 2);
     $audit = new CacheFakeAudit();
-    $operations = new CacheOperations(new RrdcachedClient($server->address), $audit, new RrdPathResolver('/rrd'));
+    $operations = new CacheOperations(new RrdcachedClient($server->address), $audit);
+
+    expect(fn () => $operations->flushDevice(cacheDevice(), 99))->toThrow(RrdcachedException::class);
+
+    expect($audit->entries[0]['result'])->toBe('failure');
+    $server->received();
+});
+
+it('refuses to report success when no cached files exist', function () {
+    $server = FakeRrdcachedServer::start(["0 Success\n"]);
+    $audit = new CacheFakeAudit();
+    $operations = new CacheOperations(new RrdcachedClient($server->address), $audit);
 
     expect(fn () => $operations->flushDevice(cacheDevice(), 99))->toThrow(RrdcachedException::class);
 
@@ -51,17 +72,27 @@ it('audits a failed flush and rethrows', function () {
 it('flushes everything', function () {
     $server = FakeRrdcachedServer::start(["0 Success\n"]);
 
-    (new CacheOperations(new RrdcachedClient($server->address), new CacheFakeAudit(), new RrdPathResolver('/rrd')))->flushAll(99);
+    (new CacheOperations(new RrdcachedClient($server->address), new CacheFakeAudit()))->flushAll(99);
 
     expect($server->received())->toBe(['FLUSHALL']);
 });
 
-it('suspends and resumes a device', function () {
-    $server = FakeRrdcachedServer::start(["0 Success\n", "0 Success\n"], connections: 2);
-    $operations = new CacheOperations(new RrdcachedClient($server->address), new CacheFakeAudit(), new RrdPathResolver('/rrd'));
+it('suspends and resumes every cached file of a device', function () {
+    $server = FakeRrdcachedServer::start([
+        "1 Listing follows\n10.0.0.1/health.rrd\n",
+        "0 Success\n",
+        "1 Listing follows\n10.0.0.1/health.rrd\n",
+        "0 Success\n",
+    ], connections: 4);
+    $operations = new CacheOperations(new RrdcachedClient($server->address), new CacheFakeAudit());
 
     $operations->suspendDevice(cacheDevice(), 99);
     $operations->resumeDevice(cacheDevice(), 99);
 
-    expect($server->received())->toBe(['SUSPEND /rrd/10.0.0.1', 'RESUME /rrd/10.0.0.1']);
+    expect($server->received())->toBe([
+        'LIST RECURSIVE /10.0.0.1',
+        'SUSPEND 10.0.0.1/health.rrd',
+        'LIST RECURSIVE /10.0.0.1',
+        'RESUME 10.0.0.1/health.rrd',
+    ]);
 });

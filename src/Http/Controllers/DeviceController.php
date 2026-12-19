@@ -36,7 +36,7 @@ final class DeviceController
 
         try {
             $rename = $this->renameService($settings, $repository);
-        } catch (StorageException $exception) {
+        } catch (StorageException|\InvalidArgumentException $exception) {
             $storageError = $exception->getMessage();
         }
 
@@ -62,7 +62,11 @@ final class DeviceController
         $deviceId = $request->integer('device_id');
         $newHostname = $request->string('new_hostname')->toString();
 
-        $lock = Cache::lock("rrd-ops:rename:{$deviceId}", 120);
+        if (! $settings->destructiveActionsEnabled) {
+            return $this->back($deviceId, $newHostname)->with('error', 'Destructive actions are disabled in the plugin settings.');
+        }
+
+        $lock = Cache::lock('rrd-ops:destructive', 600);
 
         if (! $lock->get()) {
             return $this->back($deviceId, $newHostname)->with('error', 'Another rename is already running for this device.');
@@ -71,7 +75,7 @@ final class DeviceController
         try {
             $result = $this->renameService($settings, new EloquentDeviceRepository())
                 ->rename($deviceId, $newHostname, (int) $request->user()?->getAuthIdentifier());
-        } catch (StorageException $exception) {
+        } catch (StorageException|\InvalidArgumentException $exception) {
             return $this->back($deviceId, $newHostname)->with('error', $exception->getMessage());
         } finally {
             $lock->release();
@@ -86,13 +90,15 @@ final class DeviceController
 
     private function renameService(SettingsData $settings, EloquentDeviceRepository $repository): RenameDevice
     {
+        $storage = (new StorageManager())->for($settings);
+
         return new RenameDevice(
             new RrdcachedClient($settings->rrdcachedAddress),
-            (new StorageManager())->for($settings),
+            $storage,
             $repository,
             new ArtisanDiscoveryRunner(),
             new AuditLogger(),
-            new RrdPathResolver($settings->rrdDirectory),
+            new RrdPathResolver($storage->root()),
             $settings->discoveryTimeout,
         );
     }

@@ -3,7 +3,6 @@
 namespace NimbusSage\LibrenmsRrdOps\Rename;
 
 use NimbusSage\LibrenmsRrdOps\Audit\AuditSink;
-use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRecord;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRepository;
 use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedClient;
@@ -42,11 +41,15 @@ final readonly class RenameDevice
             return ['ok' => false, 'checks' => $checks, 'message' => 'Device not found'];
         }
 
-        $checks['target_free'] = ! in_array(
-            $newHostname,
-            array_map(fn (DeviceRecord $record): string => $record->hostname, $this->devices->all()),
-            true,
-        );
+        $checks['target_free'] = true;
+
+        foreach ($this->devices->all() as $record) {
+            if ($record->id !== $deviceId && strcasecmp($record->hostname, $newHostname) === 0) {
+                $checks['target_free'] = false;
+
+                break;
+            }
+        }
 
         $source = $this->paths->pathFor($device->hostname);
         $target = $this->paths->pathFor($newHostname);
@@ -124,7 +127,11 @@ final readonly class RenameDevice
             $discovery = 'Discovery failed: ' . $exception->getMessage();
         }
 
-        $this->audit->record($userId, 'rename', 'success', $deviceId, $source, $target, $warning);
+        $detail = trim(implode('; ', array_filter([
+            $warning,
+            str_starts_with($discovery, 'Discovery failed') ? $discovery : null,
+        ])));
+        $this->audit->record($userId, 'rename', 'success', $deviceId, $source, $target, $detail === '' ? null : $detail);
 
         return new RenameResult(true, "Renamed {$device->hostname} to {$newHostname}.", $discovery, $warning);
     }

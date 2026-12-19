@@ -76,7 +76,7 @@ The plugin stores an SSH key path, never a key or a password. rrdcached itself h
 
 ## Development
 
-The test suite has 71 passing tests. Run them with:
+Run the checks with:
 
 ```bash
 composer test

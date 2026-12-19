@@ -8,7 +8,6 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 use NimbusSage\LibrenmsRrdOps\Audit\AuditLogger;
 use NimbusSage\LibrenmsRrdOps\Cache\CacheOperations;
 use NimbusSage\LibrenmsRrdOps\Inventory\EloquentDeviceRepository;
-use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
 use NimbusSage\LibrenmsRrdOps\RrdOpsServiceProvider;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedClient;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedException;
@@ -61,7 +60,6 @@ final class CacheController
         return new CacheOperations(
             new RrdcachedClient($settings->rrdcachedAddress),
             new AuditLogger(),
-            new RrdPathResolver($settings->rrdDirectory),
         );
     }
 

@@ -28,14 +28,11 @@ final class DashboardController
 
         try {
             $storage = (new StorageManager())->for($settings);
-
-            if ($settings->rrdDirectory !== '') {
-                $inventory = new DeviceRrdInventory(
-                    new EloquentDeviceRepository(),
-                    $storage,
-                    new RrdPathResolver($settings->rrdDirectory),
-                );
-            }
+            $inventory = new DeviceRrdInventory(
+                new EloquentDeviceRepository(),
+                $storage,
+                new RrdPathResolver($storage->root()),
+            );
         } catch (StorageException) {
             // rrdcached-only mode: cache health still works, file inventory needs a storage driver
         }
@@ -45,7 +42,7 @@ final class DashboardController
             $settings->staleAfterDays,
             $inventory,
             $storage,
-            $settings->localRrdPath ?? $settings->rrdDirectory,
+            $storage->root(),
         ))->collect();
 
         return view('rrd-ops::dashboard', [

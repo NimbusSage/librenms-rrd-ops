@@ -68,6 +68,19 @@ it('matches hostnames case-insensitively so live data is never an orphan', funct
         ->and($report->missing)->toBe([]);
 });
 
+it('matches a device directory named after its sysName', function () {
+    $report = inventory([new DeviceRecord(1, 'router-a', 'core-sw01', true, false)], ['/rrd/core-sw01']);
+
+    expect($report->orphans)->toBe([])
+        ->and($report->missing)->toBe([]);
+});
+
+it('does not treat the quarantine directory as an orphan', function () {
+    $report = inventory([], ['/rrd/quarantine']);
+
+    expect($report->orphans)->toBe([]);
+});
+
 it('counts devices and directories', function () {
     $report = inventory(
         [new DeviceRecord(1, 'a', 'a', true, false), new DeviceRecord(2, 'b', 'b', true, false)],

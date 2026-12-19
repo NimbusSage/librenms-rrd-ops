@@ -44,6 +44,16 @@ it('builds a safe ssh argv', function () {
         ->and($runner->lastArgv)->toContain('test -d -- ' . escapeshellarg('/mnt/rrds/10.0.0.1'));
 });
 
+it('refuses to overwrite an existing remote target', function () {
+    $runner = new RecordingRunner(new CommandResult(0, '', ''));
+
+    (sshAdapter($runner))->move('/mnt/rrds/a', '/mnt/rrds/b');
+
+    $remote = end($runner->lastArgv);
+    expect($remote)->toContain('test ! -e --')
+        ->and($remote)->toContain('mv -T --');
+});
+
 it('quotes hostile hostnames instead of splitting them into commands', function () {
     $runner = new RecordingRunner(new CommandResult(0, '', ''));
     $hostile = "/mnt/rrds/10.0.0.2'; rm -rf / #";

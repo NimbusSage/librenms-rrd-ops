@@ -12,6 +12,11 @@ final class LocalStorageAdapter implements StorageAdapter
     {
     }
 
+    public function root(): string
+    {
+        return rtrim($this->root, '/');
+    }
+
     public function exists(string $path): bool
     {
         $resolved = SafePath::resolve($this->root, $path);
@@ -134,6 +139,18 @@ final class LocalStorageAdapter implements StorageAdapter
 
     public function delete(string $path): void
     {
+        $resolved = SafePath::resolve($this->root, $path);
+
+        if (is_link($resolved)) {
+            $this->contained(dirname($resolved));
+
+            if (! @unlink($resolved)) {
+                throw new StorageException("Cannot delete $resolved");
+            }
+
+            return;
+        }
+
         $path = $this->existing($path);
 
         if (is_link($path) || is_file($path)) {

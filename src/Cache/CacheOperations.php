@@ -13,23 +13,22 @@ final readonly class CacheOperations
     public function __construct(
         private RrdcachedClient $cache,
         private AuditSink $audit,
-        private RrdPathResolver $paths,
     ) {
     }
 
     public function flushDevice(DeviceRecord $device, int $userId): void
     {
-        $this->run('flush', $device, $userId, fn (string $path) => $this->cache->flush($path));
+        $this->run('flush', $device, $userId, fn (string $file) => $this->cache->flush($file));
     }
 
     public function suspendDevice(DeviceRecord $device, int $userId): void
     {
-        $this->run('suspend', $device, $userId, fn (string $path) => $this->cache->suspend($path));
+        $this->run('suspend', $device, $userId, fn (string $file) => $this->cache->suspend($file));
     }
 
     public function resumeDevice(DeviceRecord $device, int $userId): void
     {
-        $this->run('resume', $device, $userId, fn (string $path) => $this->cache->resume($path));
+        $this->run('resume', $device, $userId, fn (string $file) => $this->cache->resume($file));
     }
 
     public function flushAll(int $userId): void
@@ -46,13 +45,25 @@ final readonly class CacheOperations
 
     private function run(string $action, DeviceRecord $device, int $userId, callable $operation): void
     {
-        $path = $this->paths->pathFor($device->hostname);
+        $directory = '/' . RrdPathResolver::safeName($device->hostname);
 
         try {
-            $operation($path);
-            $this->audit->record($userId, $action, 'success', $device->id, $path);
+            $files = array_values(array_filter(
+                $this->cache->listRecursive($directory),
+                fn (string $file): bool => str_ends_with($file, '.rrd'),
+            ));
+
+            if ($files === []) {
+                throw new RrdcachedException("No cached RRD files found under $directory");
+            }
+
+            foreach ($files as $file) {
+                $operation($file);
+            }
+
+            $this->audit->record($userId, $action, 'success', $device->id, $directory, detail: count($files) . ' files');
         } catch (RrdcachedException $exception) {
-            $this->audit->record($userId, $action, 'failure', $device->id, $path, detail: $exception->getMessage());
+            $this->audit->record($userId, $action, 'failure', $device->id, $directory, detail: $exception->getMessage());
 
             throw $exception;
         }

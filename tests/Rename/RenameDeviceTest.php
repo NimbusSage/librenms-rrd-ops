@@ -65,6 +65,11 @@ final class RenameRecordingStorage implements StorageAdapter
     {
     }
 
+    public function root(): string
+    {
+        return '/rrd';
+    }
+
     public function exists(string $path): bool
     {
         return in_array($path, $this->existing, true);

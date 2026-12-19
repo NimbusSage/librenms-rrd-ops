@@ -16,6 +16,11 @@ final class FakeStorageAdapter implements StorageAdapter
     ) {
     }
 
+    public function root(): string
+    {
+        return '/rrd';
+    }
+
     public function exists(string $path): bool
     {
         return in_array($path, $this->directories, true);

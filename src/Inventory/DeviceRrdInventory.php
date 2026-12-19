@@ -32,17 +32,29 @@ final readonly class DeviceRrdInventory
         $stale = [];
 
         foreach ($devices as $device) {
-            $key = strtolower(RrdPathResolver::safeName($device->hostname));
-            $known[$key] = true;
+            $names = array_values(array_unique(array_filter([
+                RrdPathResolver::safeName($device->hostname),
+                $device->sysName === null ? null : RrdPathResolver::safeName($device->sysName),
+            ])));
 
-            if (! isset($directoryByName[$key])) {
+            $directory = null;
+
+            foreach ($names as $name) {
+                $known[strtolower($name)] = true;
+
+                if ($directory === null && isset($directoryByName[strtolower($name)])) {
+                    $directory = $directoryByName[strtolower($name)];
+                }
+            }
+
+            if ($directory === null) {
                 $missing[] = $device;
 
                 continue;
             }
 
             if ($device->up && ! $device->ignored) {
-                $modified = $this->storage->modifiedAt($directoryByName[$key]);
+                $modified = $this->storage->modifiedAt($directory);
 
                 if ($modified !== null && $modified < $threshold) {
                     $stale[] = $device;
@@ -52,7 +64,11 @@ final readonly class DeviceRrdInventory
 
         $orphans = array_values(array_filter(
             $directories,
-            fn (string $directory): bool => ! isset($known[strtolower((string) $this->paths->hostnameFromDirectory($directory))]),
+            function (string $directory) use ($known): bool {
+                $name = $this->paths->hostnameFromDirectory($directory);
+
+                return $name !== null && ! isset($known[strtolower($name)]);
+            },
         ));
 
         return new InventoryReport($missing, $orphans, $stale, count($devices), count($directories));

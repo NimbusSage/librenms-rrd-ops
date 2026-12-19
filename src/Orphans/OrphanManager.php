@@ -4,7 +4,6 @@ namespace NimbusSage\LibrenmsRrdOps\Orphans;
 
 use NimbusSage\LibrenmsRrdOps\Audit\AuditSink;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRrdInventory;
-use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
 use NimbusSage\LibrenmsRrdOps\Storage\StorageAdapter;
 
 final readonly class OrphanManager
@@ -12,7 +11,6 @@ final readonly class OrphanManager
     public function __construct(
         private StorageAdapter $storage,
         private DeviceRrdInventory $inventory,
-        private RrdPathResolver $paths,
         private AuditSink $audit,
     ) {
     }
@@ -39,7 +37,7 @@ final readonly class OrphanManager
 
     public function quarantine(OrphanPreview $preview, int $userId): QuarantineResult
     {
-        $root = rtrim($this->paths->root(), '/') . '/quarantine/' . date('Y-m-d-His');
+        $root = $this->storage->root() . '/quarantine/' . date('Y-m-d-His');
         $this->storage->makeDirectory($root);
 
         $moved = [];

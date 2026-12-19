@@ -28,7 +28,7 @@ final class EloquentDeviceRepository implements DeviceRepository
 
     public function search(string $term, int $limit = 50): array
     {
-        $like = '%' . $term . '%';
+        $like = '%' . addcslashes($term, '\\%_') . '%';
 
         return DB::table('devices')
             ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled'])
@@ -42,7 +42,11 @@ final class EloquentDeviceRepository implements DeviceRepository
 
     public function updateHostname(int $id, string $hostname): void
     {
-        DB::table('devices')->where('device_id', $id)->update(['hostname' => $hostname]);
+        $updated = DB::table('devices')->where('device_id', $id)->update(['hostname' => $hostname]);
+
+        if ($updated !== 1) {
+            throw new \RuntimeException("Device $id no longer exists or the hostname did not change");
+        }
     }
 
     private function toRecord(object $device): DeviceRecord

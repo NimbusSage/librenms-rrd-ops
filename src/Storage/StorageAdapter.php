@@ -4,6 +4,11 @@ namespace NimbusSage\LibrenmsRrdOps\Storage;
 
 interface StorageAdapter
 {
+    /**
+     * The configured root, normalized without a trailing slash.
+     */
+    public function root(): string;
+
     public function exists(string $path): bool;
 
     /**

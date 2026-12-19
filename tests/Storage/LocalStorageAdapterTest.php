@@ -55,6 +55,18 @@ it('moves and deletes directories', function () {
     expect($this->adapter->exists($this->root . '/gamma'))->toBeFalse();
 });
 
+it('unlinks a symlink instead of deleting its target', function () {
+    mkdir($this->root . '/target');
+    file_put_contents($this->root . '/target/keep.txt', 'keep');
+    symlink($this->root . '/target', $this->root . '/link-to-target');
+
+    $this->adapter->delete($this->root . '/link-to-target');
+
+    expect(is_link($this->root . '/link-to-target'))->toBeFalse()
+        ->and(is_dir($this->root . '/target'))->toBeTrue()
+        ->and(file_exists($this->root . '/target/keep.txt'))->toBeTrue();
+});
+
 it('refuses paths outside the root', function () {
     $this->adapter->delete('/etc');
 })->throws(InvalidArgumentException::class);
