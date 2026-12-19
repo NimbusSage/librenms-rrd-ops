@@ -131,7 +131,7 @@ final class RrdcachedClient
     {
         try {
             $response = $this->send($command, [$file]);
-        } catch (RrdcachedException) {
+        } catch (RrdcachedDaemonException) {
             return null;
         }
 
@@ -188,7 +188,7 @@ final class RrdcachedClient
             $response = new RrdcachedResponse($code, $message, $lines);
 
             if (! $response->ok()) {
-                throw new RrdcachedException($message === '' ? 'rrdcached reported an error' : $message);
+                throw new RrdcachedDaemonException($message === '' ? 'rrdcached reported an error' : $message);
             }
 
             return $response;
@@ -247,8 +247,8 @@ final class RrdcachedClient
 
     private function assertSafe(string $argument): void
     {
-        if (preg_match('/[\r\n\0]/', $argument)) {
-            throw new RrdcachedException('rrdcached arguments must not contain newlines or NUL bytes');
+        if (preg_match('/[\s\0]/', $argument)) {
+            throw new RrdcachedException('rrdcached arguments must not contain whitespace or NUL bytes');
         }
     }
 }

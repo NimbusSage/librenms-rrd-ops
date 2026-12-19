@@ -32,6 +32,21 @@ it('refuses arguments containing a newline', function () {
     expect(fn () => $client->flush("a\nb"))->toThrow(RrdcachedException::class);
 });
 
+it('rejects arguments containing whitespace', function () {
+    (new RrdcachedClient('127.0.0.1:1'))->flush('/rrd/a b.rrd');
+})->throws(RrdcachedException::class);
+
+it('returns null when first() gets a daemon error', function () {
+    $server = FakeRrdcachedServer::start(["-1 No such file\n"]);
+
+    expect((new RrdcachedClient($server->address))->first('x.rrd'))->toBeNull();
+    $server->received();
+});
+
+it('propagates connection errors from first()', function () {
+    (new RrdcachedClient('127.0.0.1:1', 0.1))->first('x.rrd');
+})->throws(RrdcachedException::class);
+
 it('throws the daemon error message', function () {
     $server = FakeRrdcachedServer::start(["-1 No such file\n"]);
 

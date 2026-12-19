@@ -13,8 +13,8 @@ use NimbusSage\LibrenmsRrdOps\Inventory\EloquentDeviceRepository;
 use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
 use NimbusSage\LibrenmsRrdOps\Orphans\OrphanManager;
 use NimbusSage\LibrenmsRrdOps\Orphans\PurgeConfirmation;
-use NimbusSage\LibrenmsRrdOps\RrdOpsServiceProvider;
 use NimbusSage\LibrenmsRrdOps\Settings\SettingsData;
+use NimbusSage\LibrenmsRrdOps\Settings\SettingsFactory;
 use NimbusSage\LibrenmsRrdOps\Storage\StorageException;
 use NimbusSage\LibrenmsRrdOps\Storage\StorageManager;
 
@@ -93,9 +93,6 @@ final class MaintenanceController
 
     private function settings(PluginManagerInterface $manager): SettingsData
     {
-        return SettingsData::fromArray(
-            $manager->getSettings(RrdOpsServiceProvider::PLUGIN_NAME),
-            (array) config('librenms', []),
-        );
+        return SettingsFactory::make($manager);
     }
 }

@@ -72,6 +72,13 @@
                                 {{ $data['inventory']->deviceCount }} devices,
                                 {{ $data['inventory']->directoryCount }} directories
                             </p>
+                            @if ($data['inventory']->pollerGroups !== [])
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    @foreach ($data['inventory']->pollerGroups as $group => $count)
+                                        <span class="badge bg-secondary">group {{ $group }}: {{ $count }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
                         @endif
                     </div>
                 </div>

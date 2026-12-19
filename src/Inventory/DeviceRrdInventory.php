@@ -71,6 +71,15 @@ final readonly class DeviceRrdInventory
             },
         ));
 
-        return new InventoryReport($missing, $orphans, $stale, count($devices), count($directories));
+        $groups = [];
+
+        foreach ($devices as $device) {
+            $group = $device->pollerGroup ?? 0;
+            $groups[$group] = ($groups[$group] ?? 0) + 1;
+        }
+
+        ksort($groups);
+
+        return new InventoryReport($missing, $orphans, $stale, count($devices), count($directories), $groups);
     }
 }

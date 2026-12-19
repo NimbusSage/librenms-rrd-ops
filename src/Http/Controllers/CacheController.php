@@ -8,10 +8,9 @@ use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
 use NimbusSage\LibrenmsRrdOps\Audit\AuditLogger;
 use NimbusSage\LibrenmsRrdOps\Cache\CacheOperations;
 use NimbusSage\LibrenmsRrdOps\Inventory\EloquentDeviceRepository;
-use NimbusSage\LibrenmsRrdOps\RrdOpsServiceProvider;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedClient;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedException;
-use NimbusSage\LibrenmsRrdOps\Settings\SettingsData;
+use NimbusSage\LibrenmsRrdOps\Settings\SettingsFactory;
 
 final class CacheController
 {
@@ -52,10 +51,7 @@ final class CacheController
 
     private function operations(PluginManagerInterface $manager): CacheOperations
     {
-        $settings = SettingsData::fromArray(
-            $manager->getSettings(RrdOpsServiceProvider::PLUGIN_NAME),
-            (array) config('librenms', []),
-        );
+        $settings = SettingsFactory::make($manager);
 
         return new CacheOperations(
             new RrdcachedClient($settings->rrdcachedAddress),

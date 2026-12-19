@@ -82,6 +82,7 @@ final readonly class RenameDevice
         $source = $this->paths->pathFor($device->hostname);
         $target = $this->paths->pathFor($newHostname);
         $warning = null;
+        $this->audit->record($userId, 'rename', 'started', $deviceId, $source, $target);
 
         try {
             $this->cache->flush($source);

@@ -83,7 +83,8 @@ final readonly class SshStorageAdapter implements StorageAdapter
 
     public function makeDirectory(string $path): void
     {
-        $this->run('mkdir -p -- ' . escapeshellarg($this->remote($path)));
+        $path = $this->remote($path);
+        $this->run($this->guard($path) . 'mkdir -p -- ' . escapeshellarg($path));
     }
 
     public function move(string $from, string $to): void
@@ -92,12 +93,27 @@ final readonly class SshStorageAdapter implements StorageAdapter
         $to = $this->remote($to);
 
         // -T refuses to move inside an existing directory; the test guards the race.
-        $this->run('test ! -e -- ' . escapeshellarg($to) . ' && mv -T -- ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
+        $this->run($this->guard($from) . $this->guard($to)
+            . 'test ! -e -- ' . escapeshellarg($to) . ' && mv -T -- ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
     }
 
     public function delete(string $path): void
     {
-        $this->run('rm -rf -- ' . escapeshellarg($this->remote($path)));
+        $path = $this->remote($path);
+        $this->run($this->guard($path) . 'rm -rf -- ' . escapeshellarg($path));
+    }
+
+    /**
+     * Refuse to act when a path resolves outside the storage root, even through
+     * a symlink on the remote host.
+     */
+    private function guard(string $path): string
+    {
+        $root = escapeshellarg($this->root());
+        $target = escapeshellarg($path);
+
+        return 'p="$(readlink -m -- ' . $target . ')"; r="$(readlink -m -- ' . $root . ')"; '
+            . 'case "$p" in "$r"|"$r"/*) ;; *) echo "path escapes the storage root" >&2; exit 4;; esac; ';
     }
 
     private function run(string $remoteCommand): CommandResult

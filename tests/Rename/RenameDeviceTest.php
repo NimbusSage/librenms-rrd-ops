@@ -209,7 +209,8 @@ it('moves the directory, updates the device and runs discovery', function () {
         ->and($harness['storage']->moves)->toBe([['/rrd/10.0.0.1', '/rrd/10.0.0.2']])
         ->and($harness['devices']->updates)->toBe([[1, '10.0.0.2']])
         ->and($harness['discovery']->calls)->toBe(['10.0.0.2'])
-        ->and($harness['audit']->entries[0]['result'])->toBe('success');
+        ->and($harness['audit']->entries[0]['result'])->toBe('started')
+        ->and($harness['audit']->entries[array_key_last($harness['audit']->entries)]['result'])->toBe('success');
     $server->received();
 });
 
@@ -223,7 +224,7 @@ it('rolls the directory back when the database update fails', function () {
             ['/rrd/10.0.0.1', '/rrd/10.0.0.2'],
             ['/rrd/10.0.0.2', '/rrd/10.0.0.1'],
         ])
-        ->and($harness['audit']->entries[0]['result'])->toBe('failure')
+        ->and($harness['audit']->entries[array_key_last($harness['audit']->entries)]['result'])->toBe('failure')
         ->and($harness['discovery']->calls)->toBe([]);
 });
 
@@ -243,5 +244,5 @@ it('does not update the device when the move fails', function () {
 
     expect($result->ok)->toBeFalse()
         ->and($harness['devices']->updates)->toBe([])
-        ->and($harness['audit']->entries[0]['result'])->toBe('failure');
+        ->and($harness['audit']->entries[array_key_last($harness['audit']->entries)]['result'])->toBe('failure');
 });

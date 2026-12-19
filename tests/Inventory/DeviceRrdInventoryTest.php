@@ -81,6 +81,19 @@ it('does not treat the quarantine directory as an orphan', function () {
     expect($report->orphans)->toBe([]);
 });
 
+it('groups devices by poller group', function () {
+    $report = inventory(
+        [
+            new DeviceRecord(1, 'a', 'a', true, false, 0),
+            new DeviceRecord(2, 'b', 'b', true, false, 1),
+            new DeviceRecord(3, 'c', 'c', true, false, 1),
+        ],
+        [],
+    );
+
+    expect($report->pollerGroups)->toBe([0 => 1, 1 => 2]);
+});
+
 it('counts devices and directories', function () {
     $report = inventory(
         [new DeviceRecord(1, 'a', 'a', true, false), new DeviceRecord(2, 'b', 'b', true, false)],

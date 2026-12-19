@@ -90,7 +90,7 @@
                                     <td>{{ $entry->created_at }}</td>
                                     <td>{{ $entry->action }}</td>
                                     <td>
-                                        <span class="badge {{ $entry->result === 'success' ? 'bg-success' : 'bg-danger' }}">
+                                        <span class="badge {{ match ($entry->result) { 'success' => 'bg-success', 'started' => 'bg-warning text-dark', default => 'bg-danger' } }}">
                                             {{ $entry->result }}
                                         </span>
                                     </td>

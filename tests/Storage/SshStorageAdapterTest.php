@@ -51,7 +51,8 @@ it('refuses to overwrite an existing remote target', function () {
 
     $remote = end($runner->lastArgv);
     expect($remote)->toContain('test ! -e --')
-        ->and($remote)->toContain('mv -T --');
+        ->and($remote)->toContain('mv -T --')
+        ->and($remote)->toContain('readlink -m');
 });
 
 it('quotes hostile hostnames instead of splitting them into commands', function () {

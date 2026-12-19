@@ -8,9 +8,8 @@ use NimbusSage\LibrenmsRrdOps\Dashboard\DashboardData;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRrdInventory;
 use NimbusSage\LibrenmsRrdOps\Inventory\EloquentDeviceRepository;
 use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
-use NimbusSage\LibrenmsRrdOps\RrdOpsServiceProvider;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedClient;
-use NimbusSage\LibrenmsRrdOps\Settings\SettingsData;
+use NimbusSage\LibrenmsRrdOps\Settings\SettingsFactory;
 use NimbusSage\LibrenmsRrdOps\Storage\StorageException;
 use NimbusSage\LibrenmsRrdOps\Storage\StorageManager;
 
@@ -18,10 +17,7 @@ final class DashboardController
 {
     public function __invoke(PluginManagerInterface $manager): View
     {
-        $settings = SettingsData::fromArray(
-            $manager->getSettings(RrdOpsServiceProvider::PLUGIN_NAME),
-            (array) config('librenms', []),
-        );
+        $settings = SettingsFactory::make($manager);
 
         $storage = null;
         $inventory = null;

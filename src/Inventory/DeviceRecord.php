@@ -10,6 +10,7 @@ final readonly class DeviceRecord
         public ?string $sysName,
         public bool $up,
         public bool $ignored,
+        public ?int $pollerGroup = null,
     ) {
     }
 }

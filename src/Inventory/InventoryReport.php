@@ -15,6 +15,8 @@ final readonly class InventoryReport
         public array $stale,
         public int $deviceCount,
         public int $directoryCount,
+        /** @var array<int, int> poller group => device count */
+        public array $pollerGroups = [],
     ) {
     }
 }
