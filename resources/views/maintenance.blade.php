@@ -57,6 +57,17 @@
         @endif
 
         <div class="card mb-4">
+            <div class="card-header">Cache operations</div>
+            <div class="card-body">
+                <form method="post" action="{{ route('rrd-ops.cache.flush-all') }}">
+                    @csrf
+                    <button class="btn btn-warning" type="submit">Flush all pending updates</button>
+                    <span class="text-muted ms-2">Forces rrdcached to write every cached update to disk.</span>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-4">
             <div class="card-header">Audit trail</div>
             <div class="card-body">
                 @if ($audit === [])

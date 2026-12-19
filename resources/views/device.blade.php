@@ -131,5 +131,21 @@
                 </div>
             </div>
         @endif
+        @if ($deviceId > 0)
+            <div class="card mb-4">
+                <div class="card-header">rrdcached operations for device #{{ $deviceId }}</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    @foreach (['flush' => 'Flush to disk', 'suspend' => 'Suspend writes', 'resume' => 'Resume writes'] as $operation => $label)
+                        <form method="post" action="{{ route('rrd-ops.cache.device', ['device' => $deviceId, 'operation' => $operation]) }}">
+                            @csrf
+                            <button class="btn btn-outline-secondary" type="submit">{{ $label }}</button>
+                        </form>
+                    @endforeach
+                    <span class="text-muted small align-self-center">
+                        Suspend keeps updates in memory; resume them when rrdcached is healthy again.
+                    </span>
+                </div>
+            </div>
+        @endif
     </div>
 @endsection
