@@ -22,7 +22,7 @@ final class FakeRrdcachedServer
     /**
      * @param  list<string>  $responses  raw protocol responses, one per command
      */
-    public static function start(array $responses, bool $respond = true): self
+    public static function start(array $responses, bool $respond = true, int $connections = 1): self
     {
         $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
 
@@ -39,9 +39,13 @@ final class FakeRrdcachedServer
         }
 
         if ($pid === 0) {
-            $client = stream_socket_accept($server, 5);
+            for ($i = 0; $i < $connections; $i++) {
+                $client = stream_socket_accept($server, 5);
 
-            if ($client !== false) {
+                if ($client === false) {
+                    break;
+                }
+
                 while (($line = fgets($client)) !== false) {
                     file_put_contents($receivedFile, rtrim($line, "\r\n") . "\n", FILE_APPEND);
 

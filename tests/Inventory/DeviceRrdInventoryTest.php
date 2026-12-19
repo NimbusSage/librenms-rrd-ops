@@ -1,70 +1,16 @@
 <?php
 
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRecord;
-use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRepository;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRrdInventory;
 use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
-use NimbusSage\LibrenmsRrdOps\Storage\StorageAdapter;
-
-final class FakeDeviceRepository implements DeviceRepository
-{
-    /** @param list<DeviceRecord> $devices */
-    public function __construct(private array $devices)
-    {
-    }
-
-    public function all(): array
-    {
-        return $this->devices;
-    }
-}
-
-final class FakeStorage implements StorageAdapter
-{
-    /** @param list<string> $directories @param array<string, int> $mtimes */
-    public function __construct(private array $directories, private array $mtimes = [])
-    {
-    }
-
-    public function exists(string $path): bool
-    {
-        return in_array($path, $this->directories, true);
-    }
-
-    public function size(string $path): int
-    {
-        return 0;
-    }
-
-    public function modifiedAt(string $path): ?int
-    {
-        return $this->mtimes[$path] ?? null;
-    }
-
-    public function listDirectories(string $path): array
-    {
-        return $this->directories;
-    }
-
-    public function diskUsage(string $path): array
-    {
-        return ['total' => 0, 'used' => 0, 'free' => 0];
-    }
-
-    public function move(string $from, string $to): void
-    {
-    }
-
-    public function delete(string $path): void
-    {
-    }
-}
+use NimbusSage\LibrenmsRrdOps\Tests\Support\FakeDeviceRepository;
+use NimbusSage\LibrenmsRrdOps\Tests\Support\FakeStorageAdapter;
 
 function inventory(array $devices, array $directories, array $mtimes = []): \NimbusSage\LibrenmsRrdOps\Inventory\InventoryReport
 {
     return (new DeviceRrdInventory(
         new FakeDeviceRepository($devices),
-        new FakeStorage($directories, $mtimes),
+        new FakeStorageAdapter($directories, $mtimes),
         new RrdPathResolver('/rrd'),
     ))->report(7);
 }
