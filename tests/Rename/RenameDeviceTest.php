@@ -75,19 +75,9 @@ final class RenameRecordingStorage implements StorageAdapter
         return in_array($path, $this->existing, true);
     }
 
-    public function size(string $path): int
+    public function directories(string $path, array $except = []): array
     {
-        return 0;
-    }
-
-    public function modifiedAt(string $path): ?int
-    {
-        return null;
-    }
-
-    public function listDirectories(string $path): array
-    {
-        return $this->existing;
+        return [];
     }
 
     public function diskUsage(string $path): array

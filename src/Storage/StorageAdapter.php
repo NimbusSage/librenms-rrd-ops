@@ -12,19 +12,12 @@ interface StorageAdapter
     public function exists(string $path): bool;
 
     /**
-     * Recursive size in bytes.
+     * Every directory directly under a path, without hidden ones and the excepted names.
+     *
+     * @param  list<string>  $except
+     * @return list<StoredDirectory> sorted by path
      */
-    public function size(string $path): int;
-
-    /**
-     * Newest modification time in the tree, or the directory's own time.
-     */
-    public function modifiedAt(string $path): ?int;
-
-    /**
-     * @return list<string> absolute directory paths, sorted
-     */
-    public function listDirectories(string $path): array;
+    public function directories(string $path, array $except = []): array;
 
     /**
      * @return array{total: int, used: int, free: int}

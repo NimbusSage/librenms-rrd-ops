@@ -4,6 +4,19 @@ namespace NimbusSage\LibrenmsRrdOps\Storage;
 
 final readonly class SshStorageAdapter implements StorageAdapter
 {
+    /**
+     * Turns find's lines (type/depth/time/size/path) into one time/size/name line per top directory.
+     */
+    private const SUMMARIZE = <<<'AWK'
+        $1 == "d" && $2 == 1 { own[$5] = $3 }
+        $1 == "f" && $2 > 1 { bytes[$5] += $4; if ($3 + 0 > newest[$5] + 0) newest[$5] = $3 }
+        $1 == "exit" { status = $2 }
+        END {
+            for (name in own) printf "%.0f/%.0f/%s\n", int((name in newest) ? newest[name] : own[name]), bytes[name], name
+            exit status
+        }
+        AWK;
+
     public function __construct(
         private CommandRunner $runner,
         private SshTarget $target,
@@ -18,7 +31,7 @@ final readonly class SshStorageAdapter implements StorageAdapter
 
     public function exists(string $path): bool
     {
-        $result = $this->runner->run($this->argv('test -d -- ' . escapeshellarg($this->remote($path))));
+        $result = $this->runner->run($this->argv('test -d ' . escapeshellarg($this->remote($path))));
 
         return match ($result->exitCode) {
             0 => true,
@@ -27,40 +40,31 @@ final readonly class SshStorageAdapter implements StorageAdapter
         };
     }
 
-    public function size(string $path): int
-    {
-        $result = $this->run('du -sb -- ' . escapeshellarg($this->remote($path)));
-        $fields = preg_split('/\s+/', trim($result->stdout)) ?: [];
-
-        return isset($fields[0]) && is_numeric($fields[0]) ? (int) $fields[0] : 0;
-    }
-
-    public function modifiedAt(string $path): ?int
-    {
-        $result = $this->run(
-            'find -- ' . escapeshellarg($this->remote($path)) . " -type f -printf '%T@\\n' | sort -n | tail -1"
-        );
-        $value = trim($result->stdout);
-
-        return is_numeric($value) ? (int) $value : null;
-    }
-
-    public function listDirectories(string $path): array
+    public function directories(string $path, array $except = []): array
     {
         $root = $this->remote($path);
-        $result = $this->run(
-            'find -- ' . escapeshellarg($root) . " -mindepth 1 -maxdepth 1 -type d -printf '%f\\n'"
-        );
+        $skip = implode(' -o ', array_map(
+            fn (string $name): string => '-path ' . escapeshellarg('./' . $name),
+            ['.*', ...$except],
+        ));
+
+        // One pass over the whole tree: a connection per device takes minutes on a large network.
+        $result = $this->run('cd -- ' . escapeshellarg($root) . ' && { '
+            . 'find . -ignore_readdir_race -mindepth 1 \\( ' . $skip . ' \\) -prune'
+            . " -o \\( -type f -o -type d \\) -printf '%y/%d/%T@/%s/%P\\n'; echo \"exit/$?\"; }"
+            . ' | awk -F/ ' . escapeshellarg(self::SUMMARIZE));
 
         $directories = [];
 
-        foreach (explode("\n", trim($result->stdout)) as $name) {
-            if ($name !== '') {
-                $directories[] = rtrim($root, '/') . '/' . $name;
+        foreach (explode("\n", trim($result->stdout)) as $line) {
+            $fields = explode('/', $line, 3);
+
+            if (count($fields) === 3) {
+                $directories[] = new StoredDirectory(rtrim($root, '/') . '/' . $fields[2], (int) $fields[0], (int) $fields[1]);
             }
         }
 
-        sort($directories);
+        usort($directories, fn (StoredDirectory $a, StoredDirectory $b): int => strcmp($a->path, $b->path));
 
         return $directories;
     }
@@ -94,7 +98,7 @@ final readonly class SshStorageAdapter implements StorageAdapter
 
         // -T refuses to move inside an existing directory; the test guards the race.
         $this->run($this->guard($from) . $this->guard($to)
-            . 'test ! -e -- ' . escapeshellarg($to) . ' && mv -T -- ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
+            . 'test ! -e ' . escapeshellarg($to) . ' && mv -T -- ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
     }
 
     public function delete(string $path): void
@@ -135,6 +139,7 @@ final readonly class SshStorageAdapter implements StorageAdapter
         return [
             'ssh',
             '-o', 'BatchMode=yes',
+            '-o', 'ConnectTimeout=10',
             '-o', 'StrictHostKeyChecking=yes',
             '-i', $this->target->keyPath,
             '-p', (string) $this->target->port,

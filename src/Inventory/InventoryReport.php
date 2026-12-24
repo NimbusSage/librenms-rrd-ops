@@ -2,11 +2,13 @@
 
 namespace NimbusSage\LibrenmsRrdOps\Inventory;
 
+use NimbusSage\LibrenmsRrdOps\Storage\StoredDirectory;
+
 final readonly class InventoryReport
 {
     /**
      * @param  list<DeviceRecord>  $missing
-     * @param  list<string>  $orphans
+     * @param  list<StoredDirectory>  $orphans
      * @param  list<DeviceRecord>  $stale
      */
     public function __construct(

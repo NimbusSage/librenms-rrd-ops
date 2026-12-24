@@ -25,7 +25,7 @@ it('reports a device with no directory as missing', function () {
 it('reports a directory with no device as an orphan', function () {
     $report = inventory([], ['/rrd/10.0.0.9']);
 
-    expect($report->orphans)->toBe(['/rrd/10.0.0.9']);
+    expect(array_column($report->orphans, 'path'))->toBe(['/rrd/10.0.0.9']);
 });
 
 it('reports a device that stopped updating as stale', function () {
@@ -75,10 +75,11 @@ it('matches a device directory named after its sysName', function () {
         ->and($report->missing)->toBe([]);
 });
 
-it('does not treat the quarantine directory as an orphan', function () {
-    $report = inventory([], ['/rrd/quarantine']);
+it('leaves the quarantine and lost+found directories out', function () {
+    $report = inventory([], ['/rrd/lost+found', '/rrd/quarantine']);
 
-    expect($report->orphans)->toBe([]);
+    expect($report->orphans)->toBe([])
+        ->and($report->directoryCount)->toBe(0);
 });
 
 it('groups devices by poller group', function () {

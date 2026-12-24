@@ -3,6 +3,7 @@
 namespace NimbusSage\LibrenmsRrdOps\Tests\Support;
 
 use NimbusSage\LibrenmsRrdOps\Storage\StorageAdapter;
+use NimbusSage\LibrenmsRrdOps\Storage\StoredDirectory;
 
 final class FakeStorageAdapter implements StorageAdapter
 {
@@ -26,19 +27,14 @@ final class FakeStorageAdapter implements StorageAdapter
         return in_array($path, $this->directories, true);
     }
 
-    public function size(string $path): int
+    public function directories(string $path, array $except = []): array
     {
-        return 0;
-    }
+        $names = array_filter($this->directories, fn (string $directory): bool => ! in_array(basename($directory), $except, true));
 
-    public function modifiedAt(string $path): ?int
-    {
-        return $this->mtimes[$path] ?? null;
-    }
-
-    public function listDirectories(string $path): array
-    {
-        return $this->directories;
+        return array_values(array_map(
+            fn (string $directory): StoredDirectory => new StoredDirectory($directory, $this->mtimes[$directory] ?? time(), 0),
+            $names,
+        ));
     }
 
     public function diskUsage(string $path): array

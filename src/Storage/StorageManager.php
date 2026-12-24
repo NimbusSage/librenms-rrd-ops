@@ -9,7 +9,7 @@ final class StorageManager
     public function for(SettingsData $settings): StorageAdapter
     {
         return match ($settings->storageDriver) {
-            'local' => new LocalStorageAdapter($this->root($settings)),
+            'local' => new LocalStorageAdapter($this->root($settings->localRrdPath ?? $settings->rrdDirectory)),
             'ssh' => new SshStorageAdapter(
                 new SymfonyProcessRunner(),
                 new SshTarget(
@@ -18,16 +18,14 @@ final class StorageManager
                     $settings->sshUser ?? throw new StorageException('No SSH user configured'),
                     $settings->sshKeyPath ?? throw new StorageException('No SSH key path configured'),
                 ),
-                $this->root($settings),
+                $this->root($settings->rrdDirectory),
             ),
             default => throw new StorageException('File operations need a local or SSH storage driver'),
         };
     }
 
-    private function root(SettingsData $settings): string
+    private function root(string $root): string
     {
-        $root = $settings->localRrdPath ?? $settings->rrdDirectory;
-
         if ($root === '') {
             throw new StorageException('No RRD path configured');
         }

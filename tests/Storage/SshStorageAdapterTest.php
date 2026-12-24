@@ -5,6 +5,7 @@ use NimbusSage\LibrenmsRrdOps\Storage\CommandRunner;
 use NimbusSage\LibrenmsRrdOps\Storage\SshStorageAdapter;
 use NimbusSage\LibrenmsRrdOps\Storage\SshTarget;
 use NimbusSage\LibrenmsRrdOps\Storage\StorageException;
+use NimbusSage\LibrenmsRrdOps\Storage\StoredDirectory;
 
 final class RecordingRunner implements CommandRunner
 {
@@ -41,7 +42,7 @@ it('builds a safe ssh argv', function () {
         ->and($runner->lastArgv)->toContain('BatchMode=yes')
         ->and($runner->lastArgv)->toContain('2222')
         ->and($runner->lastArgv)->toContain('librenms@rrd.example')
-        ->and($runner->lastArgv)->toContain('test -d -- ' . escapeshellarg('/mnt/rrds/10.0.0.1'));
+        ->and($runner->lastArgv)->toContain('test -d ' . escapeshellarg('/mnt/rrds/10.0.0.1'));
 });
 
 it('refuses to overwrite an existing remote target', function () {
@@ -50,7 +51,7 @@ it('refuses to overwrite an existing remote target', function () {
     (sshAdapter($runner))->move('/mnt/rrds/a', '/mnt/rrds/b');
 
     $remote = end($runner->lastArgv);
-    expect($remote)->toContain('test ! -e --')
+    expect($remote)->toContain('test ! -e ')
         ->and($remote)->toContain('mv -T --')
         ->and($remote)->toContain('readlink -m');
 });
@@ -80,8 +81,11 @@ it('turns a non-zero exit into an exception with stderr', function () {
     (sshAdapter($runner))->move('/mnt/rrds/a', '/mnt/rrds/b');
 })->throws(StorageException::class, 'Permission denied');
 
-it('parses a directory listing into absolute paths', function () {
-    $runner = new RecordingRunner(new CommandResult(0, "alpha\nbeta\n", ''));
+it('reads all directories over one connection', function () {
+    $runner = new RecordingRunner(new CommandResult(0, "1700000500/12/beta\n1700000000/0/alpha\n", ''));
 
-    expect((sshAdapter($runner))->listDirectories('/mnt/rrds'))->toBe(['/mnt/rrds/alpha', '/mnt/rrds/beta']);
+    expect((sshAdapter($runner))->directories('/mnt/rrds'))->toEqual([
+        new StoredDirectory('/mnt/rrds/alpha', 1_700_000_000, 0),
+        new StoredDirectory('/mnt/rrds/beta', 1_700_000_500, 12),
+    ]);
 });

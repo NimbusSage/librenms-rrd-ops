@@ -39,19 +39,9 @@ final class FailingMoveStorage implements StorageAdapter
         return $this->inner->exists($path);
     }
 
-    public function size(string $path): int
+    public function directories(string $path, array $except = []): array
     {
-        return $this->inner->size($path);
-    }
-
-    public function modifiedAt(string $path): ?int
-    {
-        return $this->inner->modifiedAt($path);
-    }
-
-    public function listDirectories(string $path): array
-    {
-        return $this->inner->listDirectories($path);
+        return $this->inner->directories($path, $except);
     }
 
     public function diskUsage(string $path): array
@@ -117,7 +107,7 @@ it('matches live devices case-insensitively', function () {
 it('sums the size of the orphans', function () {
     $manager = orphanManager([], $this->storage, $this->root, $this->audit);
 
-    expect($manager->preview(7)->totalBytes)->toBeGreaterThanOrEqual(8);
+    expect($manager->preview(7)->totalBytes)->toBe(8);
 });
 
 it('skips recent directories', function () {

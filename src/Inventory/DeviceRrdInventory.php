@@ -3,6 +3,7 @@
 namespace NimbusSage\LibrenmsRrdOps\Inventory;
 
 use NimbusSage\LibrenmsRrdOps\Storage\StorageAdapter;
+use NimbusSage\LibrenmsRrdOps\Storage\StoredDirectory;
 
 final readonly class DeviceRrdInventory
 {
@@ -16,12 +17,12 @@ final readonly class DeviceRrdInventory
     public function report(int $staleAfterDays): InventoryReport
     {
         $devices = $this->devices->all();
-        $directories = $this->storage->listDirectories($this->paths->root());
+        $directories = $this->storage->directories($this->paths->root(), RrdPathResolver::RESERVED);
         $threshold = time() - ($staleAfterDays * 86400);
 
         $directoryByName = [];
         foreach ($directories as $directory) {
-            $name = $this->paths->hostnameFromDirectory($directory);
+            $name = $this->paths->hostnameFromDirectory($directory->path);
             if ($name !== null) {
                 $directoryByName[strtolower($name)] = $directory;
             }
@@ -53,19 +54,15 @@ final readonly class DeviceRrdInventory
                 continue;
             }
 
-            if ($device->up && ! $device->ignored) {
-                $modified = $this->storage->modifiedAt($directory);
-
-                if ($modified !== null && $modified < $threshold) {
-                    $stale[] = $device;
-                }
+            if ($device->up && ! $device->ignored && $directory->modifiedAt < $threshold) {
+                $stale[] = $device;
             }
         }
 
         $orphans = array_values(array_filter(
             $directories,
-            function (string $directory) use ($known): bool {
-                $name = $this->paths->hostnameFromDirectory($directory);
+            function (StoredDirectory $directory) use ($known): bool {
+                $name = $this->paths->hostnameFromDirectory($directory->path);
 
                 return $name !== null && ! isset($known[strtolower($name)]);
             },

@@ -1,6 +1,7 @@
 <?php
 
 use NimbusSage\LibrenmsRrdOps\Storage\LocalStorageAdapter;
+use NimbusSage\LibrenmsRrdOps\Storage\StoredDirectory;
 
 beforeEach(function () {
     $this->root = sys_get_temp_dir() . '/rrd-ops-test-' . bin2hex(random_bytes(4));
@@ -19,24 +20,21 @@ it('detects existing directories', function () {
         ->and($this->adapter->exists($this->root . '/nope'))->toBeFalse();
 });
 
-it('lists only real directories, sorted', function () {
+it('reads the directories with their newest file time and size', function () {
+    mkdir($this->root . '/alpha/ports');
+    file_put_contents($this->root . '/alpha/ports/port-id1.rrd', 'xyz');
+    touch($this->root . '/alpha/data.rrd', 1_700_000_000);
+    touch($this->root . '/alpha/ports/port-id1.rrd', 1_700_000_500);
+    touch($this->root . '/beta', 1_600_000_000);
+    mkdir($this->root . '/.snapshot');
+    mkdir($this->root . '/quarantine');
     file_put_contents($this->root . '/file.txt', 'x');
     symlink('/etc', $this->root . '/link');
 
-    expect($this->adapter->listDirectories($this->root))->toBe([
-        $this->root . '/alpha',
-        $this->root . '/beta',
+    expect($this->adapter->directories($this->root, ['quarantine']))->toEqual([
+        new StoredDirectory($this->root . '/alpha', 1_700_000_500, 19),
+        new StoredDirectory($this->root . '/beta', 1_600_000_000, 0),
     ]);
-});
-
-it('computes a recursive size', function () {
-    expect($this->adapter->size($this->root . '/alpha'))->toBe(16);
-});
-
-it('reads the newest modification time', function () {
-    touch($this->root . '/alpha/data.rrd', 1_700_000_000);
-
-    expect($this->adapter->modifiedAt($this->root . '/alpha'))->toBe(1_700_000_000);
 });
 
 it('reports disk usage', function () {
@@ -74,5 +72,5 @@ it('refuses paths outside the root', function () {
 it('refuses a symlink that escapes the root', function () {
     symlink('/etc', $this->root . '/escape');
 
-    $this->adapter->size($this->root . '/escape');
+    $this->adapter->directories($this->root . '/escape');
 })->throws(InvalidArgumentException::class);

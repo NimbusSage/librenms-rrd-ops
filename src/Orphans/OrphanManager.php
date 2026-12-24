@@ -21,15 +21,13 @@ final readonly class OrphanManager
         $directories = [];
         $bytes = 0;
 
-        foreach ($this->inventory->report($olderThanDays)->orphans as $directory) {
-            $modified = $this->storage->modifiedAt($directory);
-
-            if ($modified !== null && $modified > $threshold) {
+        foreach ($this->inventory->report($olderThanDays)->orphans as $orphan) {
+            if ($orphan->modifiedAt > $threshold) {
                 continue;
             }
 
-            $directories[] = $directory;
-            $bytes += $this->storage->size($directory);
+            $directories[] = $orphan->path;
+            $bytes += $orphan->bytes;
         }
 
         return new OrphanPreview($directories, $bytes, $olderThanDays);

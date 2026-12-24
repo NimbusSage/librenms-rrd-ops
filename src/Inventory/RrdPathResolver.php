@@ -4,6 +4,9 @@ namespace NimbusSage\LibrenmsRrdOps\Inventory;
 
 final readonly class RrdPathResolver
 {
+    /** Directories in the RRD root that never belong to a device. */
+    public const RESERVED = ['lost+found', 'quarantine'];
+
     public function __construct(private string $rrdRoot)
     {
     }
@@ -22,7 +25,7 @@ final readonly class RrdPathResolver
     {
         $name = basename(rtrim($directory, '/'));
 
-        if ($name === '' || in_array($name, ['lost+found', 'quarantine'], true) || str_starts_with($name, '.')) {
+        if ($name === '' || in_array($name, self::RESERVED, true) || str_starts_with($name, '.')) {
             return null;
         }
 

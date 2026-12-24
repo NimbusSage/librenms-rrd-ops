@@ -30,40 +30,7 @@ final class LocalStorageAdapter implements StorageAdapter
         return true;
     }
 
-    public function size(string $path): int
-    {
-        $path = $this->existing($path);
-        $size = 0;
-
-        if (is_file($path)) {
-            return (int) filesize($path);
-        }
-
-        foreach ($this->files($path) as $file) {
-            $size += (int) $file->getSize();
-        }
-
-        return $size;
-    }
-
-    public function modifiedAt(string $path): int
-    {
-        $path = $this->existing($path);
-        $newest = null;
-
-        if (is_file($path)) {
-            return (int) filemtime($path);
-        }
-
-        foreach ($this->files($path) as $file) {
-            $time = (int) $file->getMTime();
-            $newest = $newest === null ? $time : max($newest, $time);
-        }
-
-        return $newest ?? (int) filemtime($path);
-    }
-
-    public function listDirectories(string $path): array
+    public function directories(string $path, array $except = []): array
     {
         $path = $this->existing($path);
         $entries = scandir($path);
@@ -75,20 +42,14 @@ final class LocalStorageAdapter implements StorageAdapter
         $directories = [];
 
         foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..') {
-                continue;
-            }
-
             $full = $path . '/' . $entry;
 
-            if (is_link($full) || ! is_dir($full)) {
+            if (str_starts_with($entry, '.') || in_array($entry, $except, true) || is_link($full) || ! is_dir($full)) {
                 continue;
             }
 
-            $directories[] = $full;
+            $directories[] = $this->directory($full);
         }
-
-        sort($directories);
 
         return $directories;
     }
@@ -203,19 +164,22 @@ final class LocalStorageAdapter implements StorageAdapter
         return $real;
     }
 
-    /**
-     * @return \Generator<int, \SplFileInfo>
-     */
-    private function files(string $path): \Generator
+    private function directory(string $path): StoredDirectory
     {
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
-        );
+        $newest = null;
+        $bytes = 0;
 
-        foreach ($iterator as $file) {
-            if ($file->isFile() && ! $file->isLink()) {
-                yield $file;
+        try {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file->isFile() && ! $file->isLink()) {
+                    $newest = max($newest ?? 0, (int) $file->getMTime());
+                    $bytes += (int) $file->getSize();
+                }
             }
+        } catch (\UnexpectedValueException $exception) {
+            throw new StorageException($exception->getMessage());
         }
+
+        return new StoredDirectory($path, $newest ?? (int) filemtime($path), $bytes);
     }
 }
