@@ -2,14 +2,18 @@
 
 namespace NimbusSage\LibrenmsRrdOps\Hooks;
 
-use Illuminate\Foundation\Auth\User;
+use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use LibreNMS\Interfaces\Plugins\Hooks\MenuEntryHook;
 
 final class MenuEntry implements MenuEntryHook
 {
-    public function authorize(User $user): bool
+    /**
+     * LibreNMS injects arguments by type, and the container only knows the signed-in user as Authenticatable.
+     */
+    public function authorize(Authenticatable $user): bool
     {
-        return $user->can('admin');
+        return $user instanceof Authorizable && $user->can('admin');
     }
 
     /**
