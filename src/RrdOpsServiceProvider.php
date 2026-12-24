@@ -25,6 +25,5 @@ final class RrdOpsServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
         $this->loadViewsFrom(__DIR__ . '/../resources/views', self::PLUGIN_NAME);
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
-        $this->mergeConfigFrom(__DIR__ . '/../config/rrd-ops.php', self::PLUGIN_NAME);
     }
 }
