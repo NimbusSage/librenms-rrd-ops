@@ -6,6 +6,7 @@ use NimbusSage\LibrenmsRrdOps\Audit\AuditSink;
 use NimbusSage\LibrenmsRrdOps\Inventory\DeviceRecord;
 use NimbusSage\LibrenmsRrdOps\Inventory\RrdPathResolver;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedClient;
+use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedDaemonException;
 use NimbusSage\LibrenmsRrdOps\Rrdcached\RrdcachedException;
 
 final readonly class CacheOperations
@@ -45,23 +46,27 @@ final readonly class CacheOperations
 
     private function run(string $action, DeviceRecord $device, int $userId, callable $operation): void
     {
-        $directory = '/' . RrdPathResolver::safeName($device->hostname);
+        $directory = RrdPathResolver::directoryName($device->hostname);
+        $done = 0;
 
         try {
-            $files = array_values(array_filter(
-                $this->cache->listRecursive($directory),
-                fn (string $file): bool => str_ends_with($file, '.rrd'),
-            ));
+            foreach ($this->cache->rrdFiles($directory) as $file) {
+                try {
+                    $operation($file);
+                    $done++;
+                } catch (RrdcachedDaemonException $exception) {
+                    // On disk, but rrdcached has no updates for it in memory: nothing to suspend or resume.
+                    if (! str_ends_with($exception->getMessage(), 'No such file or directory')) {
+                        throw $exception;
+                    }
+                }
+            }
 
-            if ($files === []) {
+            if ($done === 0) {
                 throw new RrdcachedException("No cached RRD files found under $directory");
             }
 
-            foreach ($files as $file) {
-                $operation($file);
-            }
-
-            $this->audit->record($userId, $action, 'success', $device->id, $directory, detail: count($files) . ' files');
+            $this->audit->record($userId, $action, 'success', $device->id, $directory, detail: $done . ' files');
         } catch (RrdcachedException $exception) {
             $this->audit->record($userId, $action, 'failure', $device->id, $directory, detail: $exception->getMessage());
 

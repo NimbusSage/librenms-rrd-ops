@@ -99,6 +99,28 @@ final class RrdcachedClient
     }
 
     /**
+     * Every RRD file in a directory, as paths the other commands accept.
+     *
+     * rrdcached lists names relative to the directory it was asked for, and only
+     * takes paths without a leading slash as relative to its base directory.
+     *
+     * @return list<string>
+     */
+    public function rrdFiles(string $directory): array
+    {
+        $directory = trim($directory, '/');
+        $files = [];
+
+        foreach ($this->listRecursive('/' . $directory) as $name) {
+            if (str_ends_with($name, '.rrd')) {
+                $files[] = $directory . '/' . $name;
+            }
+        }
+
+        return $files;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function info(string $file): array

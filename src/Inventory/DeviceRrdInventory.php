@@ -33,8 +33,8 @@ final readonly class DeviceRrdInventory
 
         foreach ($devices as $device) {
             $names = array_values(array_unique(array_filter([
-                RrdPathResolver::safeName($device->hostname),
-                $device->sysName === null ? null : RrdPathResolver::safeName($device->sysName),
+                RrdPathResolver::directoryName($device->hostname),
+                $device->sysName === null ? null : RrdPathResolver::directoryName($device->sysName),
             ])));
 
             $directory = null;

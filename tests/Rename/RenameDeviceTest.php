@@ -200,7 +200,11 @@ it('rejects an existing target directory', function () {
 });
 
 it('moves the directory, updates the device and runs discovery', function () {
-    $server = FakeRrdcachedServer::start(["0 Success\n"]);
+    $server = FakeRrdcachedServer::start([
+        "2 RRDs\nuptime.rrd\nports/port-id1.rrd\n",
+        "0 Success\n",
+        "0 Success\n",
+    ], connections: 3);
     $harness = renameHarness(cache: new RrdcachedClient($server->address));
 
     $result = $harness['device']->rename(1, '10.0.0.2', 99);
@@ -210,8 +214,13 @@ it('moves the directory, updates the device and runs discovery', function () {
         ->and($harness['devices']->updates)->toBe([[1, '10.0.0.2']])
         ->and($harness['discovery']->calls)->toBe(['10.0.0.2'])
         ->and($harness['audit']->entries[0]['result'])->toBe('started')
-        ->and($harness['audit']->entries[array_key_last($harness['audit']->entries)]['result'])->toBe('success');
-    $server->received();
+        ->and($harness['audit']->entries[array_key_last($harness['audit']->entries)]['result'])->toBe('success')
+        ->and($result->warning)->toBeNull()
+        ->and($server->received())->toBe([
+            'LIST RECURSIVE /10.0.0.1',
+            'FLUSH 10.0.0.1/uptime.rrd',
+            'FLUSH 10.0.0.1/ports/port-id1.rrd',
+        ]);
 });
 
 it('rolls the directory back when the database update fails', function () {

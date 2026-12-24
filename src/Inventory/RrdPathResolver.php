@@ -15,7 +15,7 @@ final readonly class RrdPathResolver
 
     public function pathFor(string $hostname): string
     {
-        return $this->root() . '/' . self::safeName($hostname);
+        return $this->root() . '/' . self::directoryName($hostname);
     }
 
     public function hostnameFromDirectory(string $directory): ?string
@@ -30,10 +30,10 @@ final readonly class RrdPathResolver
     }
 
     /**
-     * Same rule as LibreNMS Rrd::safeName().
+     * The directory LibreNMS keeps a host's files in. Same rule as its RrdPath::make().
      */
-    public static function safeName(string $name): string
+    public static function directoryName(string $hostname): string
     {
-        return (string) preg_replace('/[^a-zA-Z0-9,._\-]/', '_', $name);
+        return (string) preg_replace('/[^a-zA-Z0-9,._\-]/', '_', trim($hostname, '[]'));
     }
 }

@@ -12,7 +12,8 @@ it('maps a hostname to its RRD directory', function () {
 it('sanitizes the same characters LibreNMS does', function () {
     $resolver = new RrdPathResolver('/rrd');
 
-    expect($resolver->pathFor('weird host/name'))->toBe('/rrd/weird_host_name');
+    expect($resolver->pathFor('weird host/name'))->toBe('/rrd/weird_host_name')
+        ->and($resolver->pathFor('[2001:db8::1]'))->toBe('/rrd/2001_db8__1');
 });
 
 it('extracts a hostname from a device directory', function () {

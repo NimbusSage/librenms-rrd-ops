@@ -85,7 +85,9 @@ final readonly class RenameDevice
         $this->audit->record($userId, 'rename', 'started', $deviceId, $source, $target);
 
         try {
-            $this->cache->flush($source);
+            foreach ($this->cache->rrdFiles(RrdPathResolver::directoryName($device->hostname)) as $file) {
+                $this->cache->flush($file);
+            }
         } catch (RrdcachedException $exception) {
             $warning = 'Could not flush rrdcached: ' . $exception->getMessage();
         }
