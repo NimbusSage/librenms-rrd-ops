@@ -12,7 +12,6 @@ The plugin covers two areas: rrdcached operations and RRD file management.
 
 - Health check and daemon statistics
 - Write queue overview
-- Pending updates for a single file
 - Flush one device or flush everything
 - Suspend and resume writes
 
@@ -21,10 +20,14 @@ The plugin covers two areas: rrdcached operations and RRD file management.
 - Devices with no RRD directory on disk
 - RRD directories with no matching device in the database
 - Devices that stopped updating (stale threshold is configurable)
-- Rename a device: moves the RRD directory, updates the hostname in the database, and runs discovery. If the database update fails, the directory is moved back automatically.
+- Rename (change IP address): moves the RRD directory, updates the hostname in the database and runs discovery. Does not accept a DNS name. If the database update fails, the directory is moved back automatically.
 - Orphan cleanup: orphaned directories are moved to a quarantine folder, never deleted.
 
 File operations (rename, inventory, orphan cleanup) require the local or SSH storage driver. If you run rrdcached on its own host with no shared mount, SSH is how you reach those files. The rrdcached-only driver gives you cache operations without filesystem access.
+
+![The RRD Ops dashboard in LibreNMS showing rrdcached online, its cache statistics, the count of missing, orphaned and stale directories, storage use, and the write queue.](docs/images/dashboard.png)
+
+![The RRD Ops rename page with a device selected, a new IP address entered, five passed checks, and a field asking for the current hostname before anything is moved.](docs/images/rename.png)
 
 ## Requirements
 
@@ -42,7 +45,7 @@ The plugin targets the latest monthly LibreNMS release and master.
 ./lnms plugin:add nimbussage/librenms-rrd-ops
 ```
 
-Then enable it in **Plugin Admin** (Settings > Plugins in the LibreNMS web UI). The plugin will not load routes, views, or migrations until it is enabled.
+Enable the plugin in the LibreNMS web UI under Overview > Plugins > Plugin Admin. Until it is enabled there, the plugin loads no routes, views or migrations.
 
 For more on how version 2 plugins work, see the [LibreNMS plugin documentation](https://docs.librenms.org/Extensions/Plugin-System).
 
@@ -61,6 +64,8 @@ All settings live in Plugin Admin once the plugin is enabled. The full list:
 | `stale_after_days` | Days before a device is flagged as stale |
 | `discovery_timeout` | Seconds to wait for discovery after a rename |
 | `destructive_actions_enabled` | Master switch for rename and orphan cleanup |
+
+The SSH driver signs in with a key, never a password. The storage host needs GNU find, GNU coreutils and awk. Its host key must already be in the `known_hosts` file of the user that runs the web server, because the plugin refuses unknown hosts.
 
 Destructive actions are off by default. Turn them on deliberately.
 
