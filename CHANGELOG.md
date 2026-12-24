@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 (unreleased)
+## 1.0.1 (2026-12-24)
 
 Version 1.0.0 did not work: once the plugin was enabled, every LibreNMS page returned an error. This release fixes that.
 
