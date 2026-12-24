@@ -8,18 +8,18 @@ final class EloquentDeviceRepository implements DeviceRepository
 {
     public function all(): array
     {
-        return DB::table('devices')
-            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled', 'poller_group'])
+        return array_values(DB::table('devices')
+            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignore', 'disabled', 'poller_group'])
             ->orderBy('hostname')
             ->get()
-            ->map(fn (object $device): DeviceRecord => $this->toRecord($device))
-            ->all();
+            ->map(fn (\stdClass $device): DeviceRecord => $this->toRecord($device))
+            ->all());
     }
 
     public function find(int $id): ?DeviceRecord
     {
         $device = DB::table('devices')
-            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled', 'poller_group'])
+            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignore', 'disabled', 'poller_group'])
             ->where('device_id', $id)
             ->first();
 
@@ -30,14 +30,14 @@ final class EloquentDeviceRepository implements DeviceRepository
     {
         $like = '%' . addcslashes($term, '\\%_') . '%';
 
-        return DB::table('devices')
-            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignored', 'disabled', 'poller_group'])
+        return array_values(DB::table('devices')
+            ->select(['device_id', 'hostname', 'sysName', 'status', 'ignore', 'disabled', 'poller_group'])
             ->where(fn ($query) => $query->where('hostname', 'like', $like)->orWhere('sysName', 'like', $like))
             ->orderBy('hostname')
             ->limit($limit)
             ->get()
-            ->map(fn (object $device): DeviceRecord => $this->toRecord($device))
-            ->all();
+            ->map(fn (\stdClass $device): DeviceRecord => $this->toRecord($device))
+            ->all());
     }
 
     public function updateHostname(int $id, string $hostname): void
@@ -49,14 +49,14 @@ final class EloquentDeviceRepository implements DeviceRepository
         }
     }
 
-    private function toRecord(object $device): DeviceRecord
+    private function toRecord(\stdClass $device): DeviceRecord
     {
         return new DeviceRecord(
             (int) $device->device_id,
             (string) $device->hostname,
             $device->sysName !== null ? (string) $device->sysName : null,
             (int) $device->status === 1 && (int) $device->disabled === 0,
-            (int) $device->ignored === 1,
+            (int) $device->ignore === 1,
             $device->poller_group !== null ? (int) $device->poller_group : null,
         );
     }
