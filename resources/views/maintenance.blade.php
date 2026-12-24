@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="container-fluid">
-        <h3>Maintenance</h3>
+        @include('rrd-ops::nav')
 
         @if (session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
@@ -18,9 +18,9 @@
                 {{ $storageError }} Configure a local path or SSH storage driver in the plugin settings.
             </div>
         @else
-            <div class="card mb-4">
-                <div class="card-header">Orphaned RRD directories (older than {{ $settings->staleAfterDays }} days)</div>
-                <div class="card-body">
+            <div class="panel panel-default">
+                <div class="panel-heading">Orphaned RRD directories (older than {{ $settings->staleAfterDays }} days)</div>
+                <div class="panel-body">
                     <p class="text-muted">
                         {{ count($preview->directories) }} directories,
                         {{ number_format($preview->totalBytes / 1048576, 1) }} MiB reclaimable.
@@ -29,7 +29,7 @@
 
                     @if ($preview->directories !== [])
                         <div style="max-height: 240px; overflow: auto;">
-                            <table class="table table-sm table-striped mb-0">
+                            <table class="table table-condensed table-striped" style="margin-bottom: 0;">
                                 <tbody>
                                     @foreach ($preview->directories as $directory)
                                         <tr><td><code>{{ $directory }}</code></td></tr>
@@ -38,16 +38,16 @@
                             </table>
                         </div>
                     @else
-                        <p class="text-success mb-0">Nothing to clean up.</p>
+                        <span class="text-success">Nothing to clean up.</span>
                     @endif
 
-                    <form method="post" action="{{ route('rrd-ops.maintenance.purge') }}" class="row g-2 mt-3">
+                    <form method="post" action="{{ route('rrd-ops.maintenance.purge') }}" class="row" style="margin-top: 15px;">
                         @csrf
                         <div class="col-md-8">
                             <input class="form-control" name="confirm" placeholder="Type PURGE to confirm">
                         </div>
                         <div class="col-md-4">
-                            <button class="btn btn-danger w-100" @disabled(! $settings->destructiveActionsEnabled)>
+                            <button class="btn btn-danger btn-block" @disabled(! $settings->destructiveActionsEnabled)>
                                 Move to quarantine
                             </button>
                         </div>
@@ -56,24 +56,24 @@
             </div>
         @endif
 
-        <div class="card mb-4">
-            <div class="card-header">Cache operations</div>
-            <div class="card-body">
+        <div class="panel panel-default">
+            <div class="panel-heading">Cache operations</div>
+            <div class="panel-body">
                 <form method="post" action="{{ route('rrd-ops.cache.flush-all') }}">
                     @csrf
                     <button class="btn btn-warning" type="submit">Flush all pending updates</button>
-                    <span class="text-muted ms-2">Forces rrdcached to write every cached update to disk.</span>
+                    <span class="text-muted" style="margin-left: 8px;">Forces rrdcached to write every cached update to disk.</span>
                 </form>
             </div>
         </div>
 
-        <div class="card mb-4">
-            <div class="card-header">Audit trail</div>
-            <div class="card-body">
+        <div class="panel panel-default">
+            <div class="panel-heading">Audit trail</div>
+            <div class="panel-body">
                 @if ($audit === [])
-                    <p class="text-muted mb-0">No operations recorded yet.</p>
+                    <span class="text-muted">No operations recorded yet.</span>
                 @else
-                    <table class="table table-sm table-striped mb-0">
+                    <table class="table table-condensed table-striped" style="margin-bottom: 0;">
                         <thead>
                             <tr>
                                 <th>Time</th>
@@ -90,13 +90,13 @@
                                     <td>{{ $entry->created_at }}</td>
                                     <td>{{ $entry->action }}</td>
                                     <td>
-                                        <span class="badge {{ match ($entry->result) { 'success' => 'bg-success', 'started' => 'bg-warning text-dark', default => 'bg-danger' } }}">
+                                        <span class="label {{ match ($entry->result) { 'success' => 'label-success', 'started' => 'label-warning', default => 'label-danger' } }}">
                                             {{ $entry->result }}
                                         </span>
                                     </td>
                                     <td>{{ $entry->device_id }}</td>
-                                    <td><code>{{ $entry->source_path }}</code></td>
-                                    <td class="small">{{ $entry->detail }}</td>
+                                    <td>@if ($entry->source_path)<code>{{ $entry->source_path }}</code>@endif</td>
+                                    <td>{{ $entry->detail }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

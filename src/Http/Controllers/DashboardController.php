@@ -38,7 +38,7 @@ final class DashboardController
             $settings->staleAfterDays,
             $inventory,
             $storage,
-            $storage->root(),
+            $storage?->root(),
         ))->collect();
 
         return view('rrd-ops::dashboard', [

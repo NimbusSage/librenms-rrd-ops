@@ -26,22 +26,21 @@ final class DeviceController
         $settings = $this->settings($manager);
         $repository = new EloquentDeviceRepository();
 
-        $search = trim((string) $request->query('search', ''));
+        $search = $this->text($request, 'search');
         $deviceId = (int) $request->query('device_id', '0');
-        $newHostname = trim((string) $request->query('new_hostname', ''));
+        $newHostname = $this->text($request, 'new_hostname');
 
         $preflight = null;
         $storageError = null;
-        $rename = null;
 
         try {
             $rename = $this->renameService($settings, $repository);
+
+            if ($deviceId > 0 && $newHostname !== '') {
+                $preflight = $rename->preflight($deviceId, $newHostname);
+            }
         } catch (StorageException|\InvalidArgumentException $exception) {
             $storageError = $exception->getMessage();
-        }
-
-        if ($rename !== null && $deviceId > 0 && $newHostname !== '') {
-            $preflight = $rename->preflight($deviceId, $newHostname);
         }
 
         return view('rrd-ops::device', [
@@ -110,6 +109,13 @@ final class DeviceController
             'new_hostname' => $newHostname,
             'search' => $newHostname,
         ]);
+    }
+
+    private function text(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) ? trim($value) : '';
     }
 
     private function settings(PluginManagerInterface $manager): SettingsData
