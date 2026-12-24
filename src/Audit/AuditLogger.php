@@ -32,10 +32,10 @@ final class AuditLogger implements AuditSink
      */
     public function recent(int $limit = 100): array
     {
-        return DB::table('rrd_ops_audit')
+        return array_values(DB::table('rrd_ops_audit')
             ->orderByDesc('id')
             ->limit($limit)
             ->get()
-            ->all();
+            ->all());
     }
 }
